@@ -2396,6 +2396,326 @@ public static void method(String param) {
 
 枚举类型之所以能够使用，因为编译器层面实现了，编译器会将枚举 switch 转换为类似 `switch(s.ordinal()) { case Status.START.ordinal() }` 形式，所以实质还是 int 参数类型。可以通过查看反编译字节码来查看
 
+## 6、新版本
+
+### 6.1、传统 switch 存在问题
+
+- break 容易遗漏，导致 Fall-through（贯穿执行）。
+- 不能直接作为表达式返回值。
+- 需要额外定义变量接收结果。
+- 传统 switch 主要针对常量匹配，不能直接根据对象类型进行分支。
+- 对于复杂类型判断，通常需要多个 instanceof 和 if-else。
+
+### 6.2、Switch Expression
+
+**1. 使用 -> 替代：Java 14 正式支持箭头语法**
+```java
+public String getOrderStatus(Integer status) {
+    return switch (status) {
+        case 1 -> "待支付";
+        case 2 -> "已支付";
+        case 3 -> "已取消";
+        default -> "未知状态";
+    };
+}
+```
+不需要 break，每个分支只会执行匹配的代码，不会继续执行下一个分支
+
+**2. 多个 case 合并**
+```java
+// 以前：
+switch (status) {
+    case 1:
+    case 2:
+    case 3:
+        System.out.println("订单处理中");
+        break;
+    default:
+        System.out.println("其他状态");
+}
+// 新版本：
+switch (status) {
+    case 1, 2, 3 -> System.out.println("订单处理中");
+    default -> System.out.println("其他状态");
+}
+```
+**3. 一个分支执行多条语句**
+```java
+String result = switch (status) {
+    case 1 -> {
+        System.out.println("订单待支付");
+        yield "待支付";
+    }
+    case 2 -> {
+        System.out.println("订单支付成功");
+        yield "已支付";
+    }
+    default -> {
+        System.out.println("未知状态");
+        yield "未知";
+    }
+};
+```
+这里引入了一个新关键字：yield，yield 用于向 switch 表达式返回一个值。注意区分：
+- break：结束传统 switch 分支。
+- yield：向 switch 表达式返回结果。
+- return：结束当前方法并返回结果
+
+传统冒号语法也可以使用 yield
+```java
+int result = switch (status) {
+    case 1:
+        yield 100;
+    case 2:
+        yield 200;
+    default:
+        yield 300;
+};
+```
+
+### 6.3、模式匹配（J17~J21）
+
+以前 switch 主要用于匹配常量，现在可以直接匹配对象的类型
+
+#### 1. 支持类型匹配
+
+假设有以下业务对象：
+```java
+class Order {
+}
+class Payment {
+}
+class Refund {
+}
+```
+传统写法：
+```java
+public String process(Object obj) {
+    if (obj instanceof Order) {
+        Order order = (Order) obj;
+        return "处理订单";
+    } else if (obj instanceof Payment) {
+        Payment payment = (Payment) obj;
+        return "处理支付";
+    } else if (obj instanceof Refund) {
+        Refund refund = (Refund) obj;
+        return "处理退款";
+    }
+    return "未知类型";
+}
+```
+新版本：
+```java
+public String process(Object obj) {
+    return switch (obj) {
+        case Order order -> "处理订单";
+        case Payment payment -> "处理支付";
+        case Refund refund -> "处理退款";
+        default -> "未知类型";
+    };
+}
+```
+
+#### **2. 支持 null 匹配**
+
+传统 switch 对 null 有一个比较特殊的行为：
+```java
+String value = null;
+switch (value) {
+    case "A" -> System.out.println("A");
+    default -> System.out.println("其他");
+}
+```
+会抛出 `NullPointerException`。新版本可以显式处理 null：
+```java
+String result = switch (value) {
+    case null -> "空值";
+    case "A" -> "类型A";
+    case "B" -> "类型B";
+    default -> "其他";
+};
+```
+需要特别注意：
+```java
+case null -> "空值";
+```
+这是明确匹配 null。`default` 并不会自动匹配 null。这对于处理业务中的空对象非常有用，例如订单类型、支付方式、消息类型等。
+
+#### **3. 支持 when 守卫条件**
+
+以前：
+```java
+if (obj instanceof String) {
+    String str = (String) obj;
+    if (str.length() > 10) {
+        return "长字符串";
+    }
+}
+```
+现在：
+```java
+String result = switch (obj) {
+    case String s when s.length() > 10 -> "长字符串";
+    case String s when s.length() <= 10 -> "短字符串";
+    case null -> "空字符串";
+    default -> "其他类型";
+};
+```
+`when` 可以理解为额外的匹配条件。语法：
+```java
+case 类型 变量 when 布尔表达式 -> 结果;
+```
+例如，订单金额判断：
+```java
+public String classify(Object obj) {
+    return switch (obj) {
+        case Integer amount when amount > 10000 -> "大额订单";
+        case Integer amount when amount > 1000 -> "中额订单";
+        case Integer amount -> "小额订单";
+        default -> "未知类型";
+    };
+}
+```
+*注意：`when` 是 Java 21 正式支持的 switch 模式匹配语法的一部分。*
+
+#### **4. 支持枚举限定名称**
+
+以前，switch 的 selector 是某个枚举类型时，通常直接写枚举常量：
+```java
+enum PayType {
+    WECHAT,
+    ALIPAY
+}
+switch (payType) {
+    case WECHAT -> {};
+    case ALIPAY -> {};
+}
+```
+Java 21 之后，还可以在匹配更广泛的父类型时使用限定枚举名称：
+```java
+interface PaymentType {
+}
+enum OnlinePay implements PaymentType {
+    WECHAT, ALIPAY
+}
+enum OfflinePay implements PaymentType {
+    CASH, POS
+}
+public String getPayName(PaymentType type) {
+    return switch (type) {
+        case OnlinePay.WECHAT -> "微信支付";
+        case OnlinePay.ALIPAY -> "支付宝";
+        case OfflinePay.CASH -> "现金支付";
+        case OfflinePay.POS -> "POS支付";
+    };
+}
+```
+这样可以在一个 switch 中区分多个枚举类型的常量。
+
+### 6.4、Record Patterns
+
+它解决的问题是：不仅要判断对象是什么类型，还要进一步提取对象内部的数据
+
+**1. 先看传统写法**
+
+定义一个订单记录：
+```java
+record Order(Long orderId, Integer status, Long amount) {
+}
+```
+传统写法：
+```java
+public String process(Object obj) {
+    if (obj instanceof Order) {
+        Order order = (Order) obj;
+        Long orderId = order.orderId();
+        Integer status = order.status();
+        Long amount = order.amount();
+
+        return "订单ID：" + orderId;
+    }
+    return "未知类型";
+}
+```
+
+**2. 使用 Record Pattern**
+```java
+public String process(Object obj) {
+    return switch (obj) {
+        case Order(Long orderId, Integer status, Long amount) ->
+            "订单ID：" + orderId + ", 状态：" + status;
+        default -> "未知类型";
+    };
+}
+```
+这里：
+```java
+case Order(Long orderId, Integer status, Long amount)
+```
+完成了两件事：
+1. 判断对象是否为 Order 类型。
+2. 直接解构 Record 对象，提取内部三个字段。不再需要：
+```java
+order.orderId();
+order.status();
+order.amount();
+```
+这就是 Record Pattern（记录模式）。
+
+**3. 支持嵌套 Record Pattern**
+
+```java
+record User(Long id, String name) {}
+record Order(Long orderId, User user) {}
+```
+可以直接匹配嵌套对象：
+```java
+public String process(Object obj) {
+    return switch (obj) {
+        case Order(Long orderId, User(Long id, String name)) ->
+            "订单：" + orderId + ", 用户：" + name;
+        default -> "未知订单";
+    };
+}
+```
+可以理解成：
+```
+Order
+ ├── orderId
+ └── User
+      ├── id
+      └── name
+```
+一次匹配就完成了多层对象的类型判断和数据提取。
+
+**4. Record Pattern 与 switch 结合的业务场景**
+
+例如消息处理系统：
+```java
+record OrderMessage(Long orderId, String event) {}
+record PaymentMessage(Long paymentId, Long orderId) {}
+record RefundMessage(Long refundId, Long orderId) {}
+```
+可以这样写：
+```java
+public void handle(Object message) {
+    switch (message) {
+        case OrderMessage(Long orderId, String event) ->
+            System.out.println("订单消息：" + orderId);
+
+        case PaymentMessage(Long paymentId, Long orderId) ->
+            System.out.println("支付消息：" + paymentId);
+
+        case RefundMessage(Long refundId, Long orderId) ->
+            System.out.println("退款消息：" + refundId);
+
+        default ->
+            throw new IllegalArgumentException("未知消息类型");
+    }
+}
+```
+这对于事件驱动架构、消息分发、DTO 类型处理等场景很有价值。
+
 # 十一、抽象类与接口
 
 * [抽象类与接口](http://blog.csdn.net/chenssy/article/details/12858267)
