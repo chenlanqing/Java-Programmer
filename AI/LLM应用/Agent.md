@@ -752,13 +752,48 @@ Agent决策通常有两种做法：
 
 2. 是为了追求极致的速度和稳定性，去训练一个小参数模型：把大模型的结果进行蒸馏，或者通过人工标注，快速训练一个小的 LLM；但是训练成本相对较高，而且这个模型没有任何迁移能力
 
-## Jev定位
+Agent 每跑一轮 Loop，背后隐藏着大量"看不见的判断"。把这些判断全部交给 LLM 逐字生成，就像让一位博士去按电梯按钮——能力溢出、成本高、还慢
+
+## Jev
+
+Jev 被 TypeSafe 定义为第一个 System One 模型
 
 它的输入可以是你的各类任务要求 Instruction，但输出一定是一个结构化的、针对特定场景的分类决策结果，以及它的置信度。这就是它的核心定位；
 
 Jev 采用了一种全新的模型架构，追求极致的运行效率。更重要的是，他们使用了一种全新的强化学习算法，叫做 RLCD（Reinforcement Learning for Calibrated Decisions，面向校准决策的强化学习）
 
 可以把 Jev 理解为一个前沿智能级别的函数调用，或者说是一个决策函数。它的 Input 可能是杂乱无章的任务要求描述，但它的 Output 是一个有概率、有类型、安全的决策结果
+
+### 请求范式
+
+调用 Jev 不是发一段 prompt 等它"回答"，而是提交一个状态（state）和一组预先定义好答案空间的问题（questions）。所有问题针对同一个 state 并行评估，互不干扰：
+```bash
+POST https://api.typesafe.ai/v1/systemone
+{
+  "model": "jev-1.13.0",
+  "state": "用户消息：你们这个破系统又扣错费了！第三次了！我要投诉！",
+  "questions": {
+    "route":    { "type": "choice", "criteria": { "billing": "扣费/账单相关", "tech": "功能故障", "sales": "商务咨询" } },
+    "priority": { "type": "score",  "criteria": ["低", "中", "高", "紧急"] },
+    "refund":   { "type": "noul",   "instructions": "用户明确要求退款" }
+  }
+}
+# 响应（约 100ms，输出免费）
+{
+  "route":    { "choice": "billing", "probabilities": {...}, "confidence": 0.94 },
+  "priority": { "score": 3.7, "probabilities": {...}, "confidence": 0.88 },
+  "refund":   { "noul": 0.31 }
+}
+```
+
+### 三种输出类型
+
+| 类型 | 适用场景 | 定义方式 | 返回内容 |
+| ---- | ---- | ---- | ---- |
+| choice 选择 | 答案是一组无序选项之一（意图分类、工单路由、文档类型） | criteria：选项 → 描述的映射，最多 255 个选项 | 选中的 choice + 每个选项的概率 + confidence |
+| score 评分 | 答案在有序刻度上（严重度、沮丧度、质量分） | criteria：有序等级描述，2–10 级 | score（可落在等级之间）+ legend + 概率 + confidence |
+| noul 真伪概率 | 干净的是/非判断（"这条 API 调用危险吗"） | instructions + 可选的 true/false 含义描述 | 0（否）到 1（是）的概率值，无 confidence 字段 |
+
 
 # Agent Prompt 安全
 
@@ -1871,8 +1906,6 @@ Letta 的两大核心机制
 - 记忆分页（Memory Paging）:把记忆分为Core Memory（常驻上下文,类似RAM）和Archival Memory（外部存储,类似磁盘）。Core Memory 满了时,自动把低优先级记忆"换出"到 Archival,需要时再"换入"。这和操作系统的页面置换机制几乎一模一样。
 
 Letta 的记忆分页解决的是有限上下文窗口 vs 无限记忆需求的矛盾。Core Memory 放最关键的用户信息和当前任务状态（通常 < 2000 token）,Archival Memory 放历史交互。LLM 通过 search_archival 和 edit_core_memory 两个工具自主管理记忆流转
-
-### 
 
 ## Agent Memory 实践
 
