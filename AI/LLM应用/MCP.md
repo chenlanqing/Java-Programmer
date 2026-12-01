@@ -234,6 +234,95 @@ Streamable HTTP 的改进
 - 按需流式传输：服务器可以灵活选择返回标准 HTTP 响应或通过 SSE 流式返回。
 - 状态管理：引入 session 机制以支持状态管理和恢复。
 
+## JSON-RPC 2.0 报文结构
+
+MCP 选择 JSON-RPC 2.0 作为底层协议，因为它轻量、无状态、支持双向通信。每条消息都是一个 JSON 对象，包含 jsonrpc 版本号、id（请求标识）、method（方法名）和 params（参数）。服务端可以通过 notifications/* 方法主动推送通知，不需要客户端轮询
+```json
+// ===== 1. Client → Server: 初始化请求 =====
+{
+  "jsonrpc": "2.0",
+  "id": 0,
+  "method": "initialize",
+  "params": {
+    "protocolVersion": "2024-11-05",
+    "capabilities": {
+      "roots": { "listChanged": true },
+      "sampling": {}
+    },
+    "clientInfo": { "name": "my-agent", "version": "1.0.0" }
+  }
+}
+// ===== 2. Server → Client: 返回能力 =====
+{
+  "jsonrpc": "2.0",
+  "id": 0,
+  "result": {
+    "protocolVersion": "2024-11-05",
+    "capabilities": {
+      "tools": { "listChanged": true },
+      "resources": { "subscribe": true, "listChanged": true },
+      "prompts": { "listChanged": true }
+    },
+    "serverInfo": { "name": "weather-server", "version": "1.0.0" }
+  }
+}
+
+// ===== 3. Client → Server: 确认初始化完成 =====
+{
+  "jsonrpc": "2.0",
+  "method": "notifications/initialized"
+}
+// ===== 4. Client → Server: 列出工具 =====
+{ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }
+// ===== 5. Server → Client: 返回工具列表 =====
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "tools": [{
+      "name": "get_weather",
+      "description": "获取城市天气",
+      "inputSchema": { "type": "object", "properties": { "city": { "type": "string" } } }
+    }]
+  }
+}
+```
+
+## 握手细节
+
+Client 和 Server 在 initialize 阶段各自声明自己支持的能力集合，双方取交集后确定可用功能。这意味着 Client 可以声明支持 roots（文件系统根目录）和 sampling（让 Server 请求 LLM 推理），Server 可以声明支持 tools、resources、prompts 中的一项或多项。协商完成后，双方只使用对方支持的能力，避免调用不存在的功能导致错误
+
+握手流程：
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as MCP Client
+    participant S as MCP Server
+
+    rect rgb(235,240,255)
+        Note over C,S: 握手阶段
+        C->>S: ① initialize（协议版本 + 客户端能力）
+        S-->>C: ② result（服务器能力 + 版本信息）
+    end
+
+    rect rgb(245,235,255)
+        Note over C,S: 确认阶段
+        C->>S: ③ notifications/initialized（确认初始化完成）
+    end
+
+    rect rgb(255,240,220)
+        Note over C,S: 调用阶段
+        C->>S: ④ tools/list（获取工具列表）
+        S-->>C: tools/list result（返回可用工具列表）
+        C->>S: ⑤ tools/call（实际调用工具）
+        S-->>C: tools/call result（返回工具执行结果）
+    end
+```
+
+握手三阶段：
+- 初始化阶段（① ②）—— Client 发送 initialize 请求，携带自己支持的协议版本和能力；Server 返回自己支持的能力集合。
+- 确认阶段（③）—— Client 发送 notifications/initialized 通知，表示握手完成。
+- 调用阶段（④ ⑤）—— 双方开始正常的方法调用，如 tools/list、tools/call、resources/read 等。
 
 # MCP工作流程
 
