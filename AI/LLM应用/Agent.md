@@ -18,7 +18,69 @@ Token 解释模型如何看文本，Prompt 解释你如何对模型下指令，E
 
 Agent、传统编程、Workflow 三者的本质区别是：最核心的区别在于「谁在控制流程」
 - 传统编程和 Workflow 都是人在做决策、提前设计好所有逻辑
-- Agent 是 自主决策。
+- Agent 是 自主决策；
+
+### Workflow Agent
+
+Workflow Agent 架构：通常由 Workflow Engine + LLM + Tools 组成；
+
+| 模块              | 职责           |
+| --------------- | ------------ |
+| Workflow Engine | 流程编排与执行      |
+| Node            | 流程执行节点       |
+| Edge            | 节点之间的流转关系    |
+| Condition       | 条件判断与分支      |
+| State           | 流程上下文和状态     |
+| LLM             | 意图识别、内容生成、推理 |
+| Tools           | 外部系统能力       |
+
+常见实现方式：
+- DAG 工作流
+- 状态机（State Machine）
+- 条件分支
+- 并行执行
+- 循环节点
+- 人工审批节点（Human-in-the-loop）
+
+### 实际如何选择
+
+从企业级 Agent 系统开发角度，更倾向于根据业务风险和任务不确定性选择
+
+| 业务场景    | 推荐模式             | 原因                           |
+| ------- | ---------------- | ---------------------------- |
+| 订单退款    | Workflow         | 涉及资金，需要明确业务规则                |
+| 优惠券核销   | Workflow         | 需要保证幂等和一致性                   |
+| 企业审批    | Workflow         | 流程固定，涉及人工审核                  |
+| 智能客服    | 混合模式             | 意图识别可用 Agent，业务执行使用 Workflow |
+| 自动化代码开发 | Agent            | 任务执行路径不确定                    |
+| 技术问题分析  | Agent            | 需要动态检索和推理                    |
+| 企业知识库问答 | Agent / Workflow | 取决于检索复杂度                     |
+| 多系统数据分析 | Agent            | 需要动态决定查询路径                   |
+
+### 如何结合
+
+主 Agent 负责理解任务和决策，Workflow 负责执行确定性的业务流程，子 Agent 负责处理复杂的自主推理任务
+
+```mermaid
+flowchart TD
+    A[用户请求] --> B[主 Agent]
+    B --> C{任务类型}
+    C -->|确定性业务| D[Workflow Engine]
+    C -->|复杂分析| E[分析 Agent]
+    C -->|知识检索| F[RAG Agent]
+    D --> G[业务工具]
+    E --> H[分析工具]
+    F --> I[知识库]
+    G --> J[结果汇总]
+    H --> J
+    I --> J
+    J --> K[主 Agent]
+    K --> L[返回用户]
+```
+这里有三个层次：
+1. 主 Agent：负责任务理解、任务分发和结果整合。
+2. Workflow：负责确定性、可审计的业务流程。
+3. 子 Agent：负责需要自主推理的复杂任务。
 
 ## Agent核心架构定义
 
@@ -755,6 +817,9 @@ Agent决策通常有两种做法：
 Agent 每跑一轮 Loop，背后隐藏着大量"看不见的判断"。把这些判断全部交给 LLM 逐字生成，就像让一位博士去按电梯按钮——能力溢出、成本高、还慢
 
 ## Jev
+
+- [从提示词优化到决策模型：Jev 辅助业务 Agent 技能路由的探索与落地](https://mp.weixin.qq.com/s/64X4sJ5Z2uoLI70xoCfGRA)
+- [一文拆解Jev架构：一个判断模型是怎么被拼出来的](https://mp.weixin.qq.com/s/E1fvA95qGkEnKinTAACWaA)
 
 Jev 被 TypeSafe 定义为第一个 System One 模型
 
