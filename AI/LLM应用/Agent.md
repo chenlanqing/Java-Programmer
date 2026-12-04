@@ -2482,6 +2482,11 @@ A2A 与 MCP 各有专长，再加上 LLM，它们共同构成了一个完整的�
 
 https://mp.weixin.qq.com/s/46wmaOdXD8gWQzD0BXII1A
 
+# Agent 沙箱
+
+- [Anthropic: Configure the sandboxed Bash tool](https://code.claude.com/docs/en/sandboxing)
+- [Anthropic: How we contain Claude across products](https://www.anthropic.com/research/how-we-contain-claude)
+
 # Agent Token成本
 
 - [rtk-压缩输入: 高性能 CLI 代理，将 LLM token 消耗降低 60-90%，节省 Token](https://github.com/rtk-ai/rtk)
