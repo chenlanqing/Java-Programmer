@@ -2478,14 +2478,6 @@ A2A 与 MCP 各有专长，再加上 LLM，它们共同构成了一个完整的�
 - MCP：负责模型与工具 / 资源的连接，是 Agent 的“手”，让 Agent 能够获取信息和执行操作。
 - A2A：负责 Agent 之间的通信，是 Agent 的“嘴”，让 Agent 能够相互交流、协作完成任务。
 
-# Agent 与 CLI
-
-https://mp.weixin.qq.com/s/46wmaOdXD8gWQzD0BXII1A
-
-# Agent 沙箱
-
-- [Anthropic: Configure the sandboxed Bash tool](https://code.claude.com/docs/en/sandboxing)
-- [Anthropic: How we contain Claude across products](https://www.anthropic.com/research/how-we-contain-claude)
 
 # Agent Token成本
 
