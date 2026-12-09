@@ -172,7 +172,7 @@ AI 进来之后，这条完整链路的每一个环节都在改变，不只是�
 
 它的代价也清晰。AI 拆任务的质量，天花板是你 spec 的质量，spec 写得再好，也无法包含你脑子里所有的工程直觉
 
-#### OpenSpec：手动控制 + delta spec
+#### [OpenSpec：手动控制 + delta spec](https://github.com/Fission-AI/OpenSpec)
 
 核心定位和 Spec-Kit 有所不同。它强调两件事：手动控制和 delta spec
 
@@ -231,6 +231,73 @@ flowchart TD
 - **团队协作场景下**，可以混用。Spec-Kit 拆出来的 tasks.md 作为团队对齐的契约非常好用，但具体执行时，关键任务用手动控制(资深的人盯)，次要任务用自动化(让 AI 跑批量)。这种混合模式在团队场景下最实用。
 
 最后一条判断：三种模式都该会，场景不同切换用。它们不是替代关系，是互补关系。Spec-Kit 给你完整流程的脚手架，适合不熟的场景；OpenSpec 给你 delta spec 和手动控制的灵活性，适合改造和系统级；轻量手工模式给你最高的产出可控性，适合熟悉的场景。一个成熟的 AI 编程工程师工具箱里，三种模式都该有，根据场景选最合适的。
+
+## Harness
+
+### CLAUDE.md 和 AGENTS.md：项目说明
+
+放在项目根目录的 Markdown 文件，作为 AI 的"项目说明书"。Claude Code 启动时自动读取 CLAUDE.md，作为整个对话的 system prompt 前置。OpenAI Codex CLI 读取 AGENTS.md。Cursor 读取 .cursorrules。这几个文件命名不同，做的事情一样：让 AI 一上来就知道项目的上下文和规则
+
+一个最小可用的 CLAUDE.md，包含这几块内容：
+- 第一块是项目概况。这个项目是什么、解决什么问题、技术栈是什么、目录结构怎么组织。三五句话讲清楚。
+- 第二块是运行命令。怎么启动开发环境、怎么跑测试、怎么 build、怎么 lint。AI 经常需要执行这些命令，把命令写清楚省得 AI 自己猜。
+- 第三块是代码约定。命名规则、错误处理风格、注释规范、测试要求。这些是项目特定的约束，AI 必须知道。
+- 第四块是禁区。哪些目录不能改、哪些操作要先问、哪些命令绝对不能跑。这一块在改造大型项目时尤其重要。
+
+CLAUDE.md 是用出来的，不是想出来的。你在和 AI 协作过程中，每次发现"哦，这条规则 AI 应该知道"，就加一行到 CLAUDE.md 里。  
+任何持续使用 Claude Code 的项目，第一天就该写
+
+### Skills 和 Slash Commands：能力封装
+
+Skills 是什么：把一个可复用的能力封装成 Claude 可调用的 skill。写在 ~/.claude/skills/(个人 skill，跨项目共享)或项目的 .claude/skills/(项目 skill，团队共享)。每个 skill 是一个目录，里面有 SKILL.md 描述这个 skill 是什么、什么时候触发、怎么使用。
+
+Slash Commands 是什么：斜杠命令，比如 /review、/refactor、/test，触发预定义的工作流。和 Skills 接近但更轻量。Slash Commands 是手动触发的，Skills 是 AI 在合适场景下自动选择的
+
+Slash Commands：在 .claude/commands/ 目录下放一个 markdown 文件，文件名就是命令名(比如 review.md 对应 /review)，内容是这个命令的执行 prompt。输入 /review 时，Claude 按这个 prompt 执行
+
+### Subagents：任务隔离
+
+Claude Code 的协作机制，从主对话里启动一个子代理，让它去做一件独立的事，比如读一大段代码、跑一个测试、调研一个问题。子代理在自己的上下文里工作，主对话不会被它读的几万行代码污染；
+
+Subagents 解决这个问题：让"读大量内容"这件事在隔离的上下文里发生，主对话只接收 Subagent 的总结结论，上下文保持干净
+
+怎么用：在 Claude Code 里，你可以显式让它"开一个 subagent 去做某件事"，或者通过 Task 工具调用预定义的 subagent。每个 subagent 有自己的 system prompt 和工具权限，你可以在 .claude/agents/ 里预定义专用的 subagent，比如一个 code-reviewer subagent 只做代码审查，一个 test-runner subagent 只跑测试
+
+三种典型的场景需要使用的 subagents：
+- 需要读大量代码时。改造大型项目时是必选。你让 5 个 subagent 分别读项目的不同模块，每个都返回一份总结，主对话基于这些总结做架构判断，而不是自己直接读 10 万行代码。
+- 需要并行做几件事时。同时跑测试、查日志、读文档，三件事让三个 subagent 并行，主对话等结果汇总。比串行做快得多。
+- 想保护主对话上下文不被脏数据污染时。比如你和 AI 在讨论一个架构决策，中间需要查一段不熟悉的代码，直接读会污染上下文，让 subagent 去读返回总结，主对话上下文干净
+
+### Plan Mode：先规划后执行
+
+Claude Code 的规划机制。开启后，Claude 在执行任何写操作之前，先输出一个完整的 plan，即我准备做什么、按什么顺序做、改哪些文件、有什么风险
+
+三类场景必开：
+- 重要操作时：改生产配置、改核心模块、做大规模重构、改数据库 schema。这些操作出错代价大，plan 比代码便宜。
+- 不熟悉的代码区域时：你自己也没把握 AI 会怎么动这块代码。让它先告诉你"我打算这样改"，你看 plan 就能判断它理解对没对。
+- 和 AI 第一次协作的新场景时：比如刚开始用某个新工具、刚接手一个新项目、和 AI 一起做一类没做过的事。这种场景 Plan Mode 是安全网，防止 AI 一上来就跑偏。
+
+### Permission：事前权限
+
+Claude Code 的事前约束机制。告诉 Claude “这些命令不需要确认就能跑”、“这些命令必须问我”、“这些命令绝对不能跑”。Permission 配置在 ~/.claude/settings.json 或项目级的 .claude/settings.json，粒度可以非常细。
+
+Permission 的配置是 JSON，核心是三类规则。
+- allow 列表：这些操作 AI 不需要问就能做。一般放"读文件"、“读目录”、“查 git 状态”、"跑测试"这类纯读操作或安全的写操作。
+- ask 列表：这些操作必须问你才能做。一般放"写文件到敏感目录"、“跑可能改环境的命令”、"安装新依赖"这类需要谨慎的操作。
+- deny 列表：这些操作绝对不能做。一般放"删除文件"、“修改 .env”、“跑 production 部署命令”、"改数据库 migration"这类红线
+
+### Hooks：事后检查
+
+Claude Code 的事后检查机制。Claude 在调用工具之前(PreToolUse)或之后(PostToolUse)，自动触发你定义的脚本。脚本可以是任意命令：跑测试、跑 lint、检查 git status、发通知，任何能在命令行执行的事都行。
+
+Hooks 配置在 .claude/settings.json 里，核心是两类。
+- PreToolUse hook：在 AI 调用某个工具之前触发。常见用法是"AI 准备改某个敏感文件之前，先跑一个检查，如果检查不通过就拦住"。
+- PostToolUse hook：在 AI 调用某个工具之后触发。常见用法是"AI 写完代码之后，自动跑测试，如果测试失败把结果反馈给 AI 让它修"
+
+最低限度的 Hooks 配置，建议两条。
+- 第一条：Edit 工具的 PostToolUse hook 跑 lint。AI 每次改完代码，自动跑 linter，有错误立刻反馈。这条让 AI 写出来的代码至少符合代码风格规范。
+- 第二条：Edit 工具的 PostToolUse hook 跑相关测试。AI 改完某个文件，自动跑对应的测试。这条让 AI 改坏功能的概率大幅下降。
+- 更进一步，可以加：Bash 工具的 PreToolUse hook 检查命令安全性(不让跑危险命令)、Write 工具的 PostToolUse hook 自动 format(AI 写完代码自动格式化)、Edit 工具的 PostToolUse hook 自动更新相关文档(AI 改完接口自动同步文档)。
 
 # [AI 工程师技能地图](https://www.andrewng.org/writing)
 

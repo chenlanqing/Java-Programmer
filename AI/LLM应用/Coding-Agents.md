@@ -324,7 +324,7 @@ AI会严格按照tasks.md的任务列表，一个一个地完成编码、写测�
 
 - [Breakthrough Method for Agile Ai Driven Development](https://github.com/bmad-code-org/BMAD-METHOD)
 
-### Open Spec
+### [Open Spec](https://github.com/Fission-AI/OpenSpec)
 
 适合快速迭代开发的轻量级工具
 
