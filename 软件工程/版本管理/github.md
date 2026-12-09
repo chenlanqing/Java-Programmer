@@ -108,7 +108,7 @@ git push origin --delete master
 - [DeepWiki 开源版本-源码分析](https://github.com/AsyncFuncAI/deepwiki-open)
 - [Zread Cli](https://zread.ai/cli)
 - [将任意代码库、知识库或文档转化为可探索、可搜索、可对话的交互式知识图谱](https://github.com/Lum1104/Understand-Anything)
-
+- [CodeMap 生成代码地图](https://github.com/fuzhengwei/xfg-coding-map-skills)
 
 ## 休闲
 
