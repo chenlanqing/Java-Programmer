@@ -226,13 +226,6 @@ SDD 和“写好 Prompt”的本质区别。写好 Prompt 是一次性的技巧�
 
 ## SDD 工具
 
-### Kiro
-
-Kiro 的 spec 流程被设计为三个步骤：需求 (Requirements) → 设计 (Design) → 任务 (Tasks)。每个工作流步骤都由一个 Markdown 文档表示，Kiro 会在引导你完成这三个步骤：
-1. 需求文档：它被构建为一个需求列表，每个需求代表一个“用户故事” (User Story)，采用“作为...（As a...）”的格式。同时，每个需求都配有验收标准，采用“假如... (GIVEN...) 当... (WHEN...) 则... (THEN...)”的格式；
-2. 设计文档：设计文档包含了组件架构图，以及诸如数据流、数据模型、错误处理、测试策略、实现方法和迁移策略等部分。（不确定这是一个固定的结构，还是会根据任务的不同而变化。）
-3. 任务文档：这是一个任务列表，这些任务可以追溯到需求文档中的编号。Kiro 为这些任务提供了一些额外的界面元素，允许你逐个运行任务，并审查每个任务带来的变更。每个任务本身是待办事项的列表，并以相关的需求编号（如 1.1, 1.2, 1.3）结尾
-
 ### [SpecKit](https://github.com/github/spec-kit)
 
 #### 基本定义
@@ -241,6 +234,32 @@ spec-kit 的工作流程是：宪章 (Constitution) → 循环执行 [ 规范 (S
 1. 宪章 (Constitution)应该包含那些不可变的且应始终应用于每次变更的高级原则。它基本上是一个非常强大的规则文件，在工作流程中被大量使用
 
 spec-kit 的一个特点是，一份规范是由许多文件组成的。例如，一个规范文件夹可能包含数据模型 (data-model)、计划 (plan)、任务 (tasks)、规范 (spec)、研究 (research)、API 和组件 (component) 等多个 Markdown 文件
+
+设计哲学：
+- **constitution 是非协商的项目宪法**。每个 Spec-Kit 项目第一件事是写 constitution.md，把项目的非协商原则（用什么技术栈、什么编码规范、什么测试要求）固化下来。所有后续命令都引用 constitution，AI agent 跑偏 constitution 会被人工纠正。Spec-Kit 把“非协商原则”这件事工程化，让 AI agent 不再凭“感觉”决定项目方向。
+- **4 阶段闭环 specify 到 plan 到 tasks 到 implement**。每个 feature 都走完整 4 阶段：
+  - **specify**：把需求写成 user story 加 acceptance criteria 的 spec
+  - **plan**：根据 spec 加 constitution 生成技术实施方案
+  - **tasks**：把 plan 拆成可执行的有序任务列表
+  - **implement**：AI agent 按 tasks 执行代码生成
+
+每个阶段都有正式 artifact 文件，前一阶段的输出是后一阶段的输入。没有跨阶段的 shortcut，没有“凭感觉跳过 plan 直接写代码”。
+- 3 个可选命令加强代码质量。clarify（澄清未明问题）、analyze（跨 artifact 一致性检查）、checklist（自定义质量校验清单）。这三个不是必须的，但在严格项目里强烈推荐，特别是 analyze，它是 Spec-Kit 防 spec 漂移的核心工具。
+
+#### 核心命令
+
+6 个核心命令（必须走的闭环）：
+- `/speckit.constitution`：写项目宪法，定义非协商原则。每个项目只写一次，整个项目生命周期内不轻易改
+- `/speckit.specify`：把需求转成 spec，输出 5 加 user story 加 acceptance criteria。这是 spec-as-source 的源头，所有后续 artifact 从这里派生
+- `/speckit.plan`：根据 spec 加 constitution 生成技术方案。包含技术栈选型、模块划分、数据流、关键技术决策。Plan 阶段 AI agent 可能根据 constitution 排除一些方案
+- `/speckit.tasks`：把 plan 拆成可执行的有序任务列表。任务按 user story 组织，标记并行可执行的任务，标记依赖关系
+- `/speckit.taskstoissues`：把任务列表转成 GitHub issues，方便项目管理
+- `/speckit.implement`：AI agent 按 tasks 执行代码生成。这是最后一步，前面 4 步都准备好了才能跑
+
+3 个可选命令（加强代码质量）：
+- `/speckit.clarify`：在 specify 之后、plan 之前跑。AI agent 自动找出 spec 里的模糊点，反过来问问题，逼你回答。减少 plan 阶段的返工
+- `/speckit.analyze`：在 tasks 之后、implement 之前跑。跨 artifact 一致性检查：constitution 跟 spec 是否一致、spec 跟 plan 是否一致、plan 跟 tasks 是否一致。发现漂移立刻修正
+- `/speckit.checklist`：自定义质量校验清单，比如“测试覆盖率达标”、“所有公开 API 有文档”。项目定制需求时用
 
 #### 安装
 
@@ -314,19 +333,138 @@ AI会根据“宪法”和“需求”，生成一套完整的技术方案文档
 ```
 AI会把plan.md拆成一份详细的tasks.md文件，就像一个靠谱的项目经理，把工作安排得明明白白
 
-**7. 写代码**：让 AI 开始写代码
+**7. 分析**
+
+`/speckit.analyze`，AI agent 检查 constitution、spec、plan、tasks 之间的一致性，发现漂移给出修正建议。这一步是只读的，AI agent 不会改文件，只会报告问题。
+
+**8. 写代码**：让 AI 开始写代码
 ```bash
 /speckit.implement
 ```
 AI会严格按照tasks.md的任务列表，一个一个地完成编码、写测试，每搞定一个，就会在任务清单上打个勾[x]
 
-### BMAD
+**9. review**
 
-- [Breakthrough Method for Agile Ai Driven Development](https://github.com/bmad-code-org/BMAD-METHOD)
+review 加 commit。每个 task 完成后人工 review 生成的代码，git commit。implement 阶段不是“AI 写完就完”，人始终在 review 环节
+
+#### 适合场景
+
+- medium 到 large greenfield 项目：从零开发，工程量中到大，模块跨多个文件夹
+- 需求清晰：上游有明确的需求文档或产品决策
+- AI agent 协作：用 Claude Code、Copilot、Cursor 等 AI agent 做主体开发
+- 方法论场景：团队学习 SDD 的工程方法论
+
+不适合的场景：
+- 小 feature、快速原型、单文件改动：流程开销大于收益。社区共识是 Spec-Kit 的 800 行 spec 对小增量过重
+- 大型 brownfield 项目改造：legacy 代码上下文太复杂，LLM context limit 不够。即使 Spec-Kit 有 brownfield 扩展，效果不如 OpenSpec
+- 探索性研究项目：需求未定就跑 spec 会反复返工
+- 个人快速实验：6 加 3 个命令对一个人的小项目太重；
+
+Spec-Kit 是“重武器”。重在它强制完整流程、强在它产出结构化 artifact、缺点是流程开销大。用在合适的场景威力巨大，用在不合适的场景就是负担
 
 ### [Open Spec](https://github.com/Fission-AI/OpenSpec)
 
-适合快速迭代开发的轻量级工具
+OpenSpec 是 Fission-AI 在 2026 年 1 月发布 1.0 的开源 SDD 工具。它的设计哲学跟 Spec-Kit 正好对立：轻量、灵活、增量友好
+
+- **delta-spec 范式**。OpenSpec 不像 Spec-Kit 那样要求每次都写完整 spec，而是写 delta（增量）spec：只描述“这次改动相对于现有系统的差异”。Delta 用三个 marker 标记：
+  - ADDED Requirements：这次新增的需求
+  - MODIFIED Requirements：这次修改的需求（要写明“之前是什么”）
+  - REMOVED Requirements：这次删除的需求  
+  两个并行的 change 可以同时修改同一份 spec 的不同 requirement，互不冲突。archive 阶段 delta 被合并到主 spec
+- **3 态流程 Propose 到 Apply 到 Archive**。OpenSpec 把每个 change 看成一个状态机： 
+  - Propose：写出 change 的 proposal、design、tasks、delta spec。change 还没被实施
+  - Apply：AI agent 按 tasks 执行代码生成。代码生成完成
+  - Archive：把 change folder 移到 openspec/changes/archive/，把 delta 合并到 openspec/specs/（主 spec）
+- **brownfield-first**。OpenSpec 官方文档明确写“fluid not rigid， iterative not waterfall， easy not complex， brownfield-first”。它假设项目已经有代码，需求是“在已有系统上加 X、改 Y、删 Z”，整个工作流围绕这个假设设计
+
+#### 核心命令体系
+
+OpenSpec 命令以 /opsx: 前缀触发（OpenSpec 缩写）。
+
+core profile（默认启用）：
+- `/opsx:propose <change-name>`：创建 change folder，包含 proposal.md、design.md、tasks.md、delta specs
+- `/opsx:explore`：discuss with AI first，分析代码库、比较方案、画架构图。不产 artifact，单纯讨论
+- `/opsx:apply`：AI agent 按 tasks 执行代码生成
+- `/opsx:sync`：同步状态、刷新 artifact graph
+- `/opsx:archive`：merge delta 到 main spec，move change folder 到 archive
+
+扩展 profile（按需启用）：
+- `/opsx:new`：propose 的另一种入口，对应 Spec-Kit 风格的多步骤流程
+- `/opsx:continue`：一次产一个 artifact，方便 step by step 审查
+- `/opsx:ff`：fast-forward，一次产生所有 artifact
+- `/opsx:verify`：archive 前跑一致性检查
+- `/opsx:bulk-archive`：批量 archive 多个 change
+- `/opsx:onboard`：把现有项目接入 OpenSpec
+
+#### 典型工作流
+
+1. 初始化项目。跑 openspec init，OpenSpec 扫描项目检测已有 AI 工具，让你选要启用哪些，生成 openspec/specs/、openspec/changes/、openspec/AGENTS.md 等。如果项目已有代码，可以跑 /opsx:onboard 让 OpenSpec 反向理解项目现状。
+
+2. 写 project.md（如果是新项目）。这是 OpenSpec 项目的“世界观”，描述技术栈、整体架构、关键决策。AI 看这个文件理解项目背景。
+
+3. propose 一个 change。跑 /opsx:propose add-dark-mode，AI agent 在 openspec/changes/add-dark-mode/ 下生成：
+- proposal.md：为什么做这个 change、要改什么
+- design.md：技术方案
+- tasks.md：实现 checklist
+- specs/：delta specs，包含 ADDED 加 MODIFIED 加 REMOVED 标记
+
+4. review proposal。人工读 proposal、design、tasks，跟 AI 讨论调整。OpenSpec 的 propose 阶段是设计协商，不是一次定终身。
+
+5. apply。跑 /opsx:apply，AI agent 按 tasks 逐个执行：
+- Add theme context provider ✓
+- Create toggle component ✓
+- Add CSS variables ✓
+- Wire up localStorage ✓
+
+如果中途出问题，apply 可以从断点 resume，不用从头来。
+
+6. verify（可选）。跑 /opsx:verify 跨 artifact 一致性检查，给出 CRITICAL、WARNING、SUGGESTION 三档报告。不会阻塞 archive。
+
+7. archive。跑 /opsx:archive，把 change folder 移到 openspec/changes/archive/<date>-<change-name>/，把 delta 合并到 openspec/specs/<domain>/spec.md。从此这个 change 的需求成为主 spec 的一部分。
+
+8. 进入下一个 change。每个 change 是独立的，archive 后立即可以开始下一个。可以并行多个 change（不同 change folder 互不干扰）。
+
+#### 适应场景
+
+OpenSpec 适合的场景：
+- brownfield 增量改造：在已有项目上加功能、改功能、删功能，delta-spec 范式天然适合
+- 多 change 并行：团队多人同时做不同 feature，每个 change 独立 folder 不冲突
+- 快速迭代节奏：3 态流程比 Spec-Kit 4 阶段闭环更轻，迭代更快
+- 小 feature 也能上 SDD：因为流程轻，社区有人说“OpenSpec 让我连小 feature 也愿意走 SDD”
+- 跟现有 AI 工具集成深：30 加 AI 工具支持，比 Spec-Kit 多一档
+
+OpenSpec 不适合的场景：
+- 0 到 1 大型新项目：缺乏 constitution 这种宪法级强约束，新项目容易跑偏
+- 企业合规重的项目：3 态流程的灵活性变成了“没有强制门禁”，跨阶段的审计追溯不如 Spec-Kit
+- 需要完整方法论训练的团队：OpenSpec 的轻量化意味着团队成员可以“绕过”SDD 一些环节，对方法论学习不利
+
+#### SpecKit 与 OpenSpec
+
+- 项目是新的（greenfield）还是已有的（brownfield）？
+  - greenfield 且规模中大 → Spec-Kit
+  - greenfield 且规模小 → 不用 SDD，直接 Claude Code 加提示词
+  - brownfield 且增量改 → OpenSpec
+  - brownfield 且要大重构 → Spec-Kit（重构当作新项目处理）
+- 团队对方法论的容忍度？
+  - 团队需要强制方法论学习 → Spec-Kit
+  - 团队成熟、追求灵活 → OpenSpec
+- 单次任务的颗粒度？
+  - 大颗粒度（多模块、多人协作） → Spec-Kit
+  - 小颗粒度（单 feature、个人改动） → OpenSpec
+- 项目持续时间？
+  - 长期项目（半年加） → Spec-Kit（前期投入有长期回报）
+  - 短期项目（几周内） → OpenSpec（不上重型流程）
+
+### Kiro
+
+Kiro 的 spec 流程被设计为三个步骤：需求 (Requirements) → 设计 (Design) → 任务 (Tasks)。每个工作流步骤都由一个 Markdown 文档表示，Kiro 会在引导你完成这三个步骤：
+1. 需求文档：它被构建为一个需求列表，每个需求代表一个“用户故事” (User Story)，采用“作为...（As a...）”的格式。同时，每个需求都配有验收标准，采用“假如... (GIVEN...) 当... (WHEN...) 则... (THEN...)”的格式；
+2. 设计文档：设计文档包含了组件架构图，以及诸如数据流、数据模型、错误处理、测试策略、实现方法和迁移策略等部分。（不确定这是一个固定的结构，还是会根据任务的不同而变化。）
+3. 任务文档：这是一个任务列表，这些任务可以追溯到需求文档中的编号。Kiro 为这些任务提供了一些额外的界面元素，允许你逐个运行任务，并审查每个任务带来的变更。每个任务本身是待办事项的列表，并以相关的需求编号（如 1.1, 1.2, 1.3）结尾
+
+### BMAD
+
+- [Breakthrough Method for Agile Ai Driven Development](https://github.com/bmad-code-org/BMAD-METHOD)
 
 ### [Superpowers](https://github.com/obra/superpowers)
 

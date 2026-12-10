@@ -2,17 +2,71 @@
 
 ## 基本概念
 
-Agent 就是 LLM 在循环中自主使用工具的系统：「LLM」说明 Agent 的核心大脑还是大模型，「工具」说明它能调用外部能力，「循环」说明它不是一问一答就结束，而是会不断地思考、行动、观察结果、再思考，直到任务完成
+Agent 是一个能感知环境、自主决策、执行动作、并基于反馈循环迭代的程序
+- 感知环境：能看到外部世界的状态（用户消息、文件、API 响应、网页内容）
+- 自主决策：能根据当前状态自己判断下一步做什么，不需要每一步都让人指挥
+- 执行动作：能对外部世界做出真实改变（写文件、调 API、发消息、改数据库）
+- 反馈循环：动作产生的结果重新进入感知，形成持续的循环
+- 迭代：随着循环推进，越来越接近目标
 
-不同于单纯的聊天机器人，AI Agent 强调自主性和交互性，能够在动态环境中持续迭代，直到任务完成。
+![](../image/Contruction-of-LLM-based-Agents.png)
 
-核心公式：Agent = LLM + Planning（规划）+ Memory（记忆）+ Tools（工具）
-- 推理与规划（Reasoning / Planning）：依赖 LLM 分析当前任务状态，拆解目标，生成思考路径，并决定下一步行动。例如，使用 Chain-of-Thought (CoT) 提示技术，让模型逐步推理复杂问题，避免直接给出错误答案。在规划中，可能涉及树状搜索（如 Monte Carlo Tree Search）或多代理协作，以优化多步决策。
-- 记忆（Memory）：包含短期记忆（上下文历史，用于保持对话连续性）和长期记忆（外部知识库检索，如向量数据库或知识图谱），用于辅助决策。这能防止模型遗忘历史信息，并从过去经验中学习。例如，在处理重复任务时，Agent 可以检索存储的类似案例，提高效率。
-- 执行与工具（Acting / Tools）：：执行具体操作，如查询信息、调用外部工具（Function Call、MCP、Shell 命令、代码执行等）。工具扩展了 LLM 的能力，例如集成搜索引擎、数据库 API 或第三方服务，让 Agent 能处理超出预训练知识的实时数据。在工程实践中，多个原子工具还可以被进一步封装为技能（Skills）——即可复用的组合工具模块。
-- 观察（Observation）：接收工具执行的反馈，将其纳入上下文用于下一轮推理，直至任务完成。这形成了一个闭环反馈机制，确保 Agent 能适应不确定性并纠错。
+上图（来自[The Rise and Potential of Large Language Model Based Agents: A Survey](https://arxiv.org/pdf/2309.07864)）定义了 Agent 架构
 
-Token 解释模型如何看文本，Prompt 解释你如何对模型下指令，Embedding 解释模型如何找回知识，Function Calling 和思维框架解释模型如何从"只会说话"变成"能办事情"
+![](../image/Agent组成.png)
+
+**Agent = LLM（决策引擎）+ Tools（行动能力）+ Memory（状态承载）+ Loop（循环执行）+ Environment（交互对象）**
+
+5 个组件 + 1 个循环结构 = Agent 的完整技术骨架。任何 Agent 系统，不管多复杂，都能用这 5 个组件解释
+
+## Agent核心组件
+
+### LLM：决策引擎
+
+Agent 的大脑。负责接收当前状态，输出下一步动作。
+
+LLM 在 Agent 里的核心职责：理解当前任务和上下文，规划接下来要做什么，决定调用哪个工具、用什么参数，解读工具返回的结果，判断任务是否完成。
+
+这里有个判断要立住：LLM 不是 Agent 的全部，但是 Agent 的核心；
+
+工程实现上，LLM 通常通过 API 调用
+
+### Tools：行动能力
+
+Agent 对外部世界做事情的手段，有了 Tools，LLM 才能写文件、调 API、查数据库、发邮件、点网页，才有了"行动"。Tools 的常见形态有几类：- read_file / write_file / run_command 这种本地工具；
+- web_search / web_fetch 这种网络工具；
+- query_db / update_db 这种数据库工具；
+- list_processes 这种系统工具；
+- 还有通过 MCP 协议调用的远程工具（GitHub MCP / Slack MCP / 数据库 MCP 等）
+
+关键判断：Tools 是 Agent 跟外部世界连接的接口。Agent 的"自主性"边界，本质上就是 Tools 的边界
+
+### Memory：状态承载
+
+Agent 在循环里需要"记住"东西，不然每一步都像失忆重来。
+
+短期记忆（也叫 Context）装的是：当前对话历史、当前任务进度、已经调用过的工具和结果、正在跟踪的状态变量。它的工程实现通常是直接放在 LLM 的 context window 里，每次循环都把过去的 reasoning、action、observation 拼接在 prompt 里。现在主流模型的 context window 已经能容纳很长的历史，短期记忆基本够用。
+
+长期记忆装的是：跨会话的事实记忆（用户偏好、项目背景、关键决策）、跨会话的技能记忆（学会一个新模式、积累的 Skill）、用户画像。长期记忆超出 context window 容量，需要外部存储，常见实现有结构化存储（MEMORY.md 文件、SQLite 数据库）、向量存储（embedding 加向量数据库，按相似度检索）、混合存储（结构化文件加全文搜索加向量召回）。
+
+关键判断：短期记忆是必需，长期记忆是高阶。一个没有长期记忆的 Agent 也是 Agent，只是每次会话都是新的，不会成长。有长期记忆的 Agent 才会"成长"，Hermes Agent 主打的就是"persistent memory"
+
+### Loop：循环执行
+
+Agent 的灵魂：单次 LLM 调用不是 Agent，那只是个 chatbot，你问一句它答一句，完事。LLM 在一个循环里反复决策、行动、观察、再决策，才是 Agent；
+
+Loop 的设计质量决定 Agent 的工程质量，最经典的循环结构是 ReAct 范式（Reasoning + Acting），一个好的 Agent 会在循环里处理几件事：
+- 判断停止条件（任务完成 / 达到最大步数 / 用户中断）；
+- 错误恢复（工具调用失败时是重试、降级还是报错给用户）；
+- 上下文压缩（context 越来越长时怎么压缩历史）；
+- 多模型切换（不同步骤用不同模型）。
+
+### Environment：交互对象
+
+Environment 是 Agent 的"世界"：文件系统（能读写哪些路径）、网络（能访问哪些 URL）、数据库（能查哪些表）、用户接口（通过 CLI / Web / IM / API 跟用户交互），在 Multi-Agent 系统里，其他 Agent 也是环境的一部分
+
+沙盒（Sandbox）就是 Environment 的安全设计
+
 
 ## Agent、传统编程、Workflow 区别
 
@@ -82,33 +136,6 @@ flowchart TD
 2. Workflow：负责确定性、可审计的业务流程。
 3. 子 Agent：负责需要自主推理的复杂任务。
 
-## Agent核心架构定义
-
-![](../image/Contruction-of-LLM-based-Agents.png)
-
-上图（来自[The Rise and Potential of Large Language Model Based Agents: A Survey](https://arxiv.org/pdf/2309.07864)）定义了 Agent 架构，其中包含几个重要部分：
-- 感知能力（Perception）：让 Agent 具备环境感知能力，能接受多模态的信息输入。
-- 决策能力（Brain-Decision Making）：让 Agent 具备自主决策和规划的能力，能够执行更复杂的任务。
-- 记忆能力（Brain-Memory & Knowledge）：让 Agent 具备记忆能力，记忆内部存储了 Agent 的知识和技能。
-- 行动能力（Action）：让 Agent 具备与外界交互的能力，通过行动与感知让 Agent 能自主完成更多复杂任务。
-
-Agent系统由五个关键组件构成：
-- 大语言模型（LLM）
-- 提示词（Prompt）
-- 工作流（Workflow）
-- 知识库（RAG）
-- 工具（Tools）
-
-一个AI Agent其实是一个系统，包括以下三个核心内容：
-- 使用大语言模型（LLM）来推理。
-- 可以通过工具执行各类行动。
-- 执行思考（Think） -> 执行（Action）-> 自省（Observe） -> 纠错（既重复思考到自省的持续改进）这样一个循环
-
-## 完整组成
-
-Agent = LLM + Context + Skill + Memory + RAG + Tools + Loop + 工程化
-
-![](../image/Agent组成.png)
 
 # Agent设计模式
 

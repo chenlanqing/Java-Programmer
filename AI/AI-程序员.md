@@ -200,7 +200,7 @@ delta spec 也适用于其他增量场景：做开源贡献时写 PR 描述(PR �
 
 这种模式可以看作 OpenSpec 手动控制模式的进一步轻量化。OpenSpec 至少还有工具承载 spec.md 和 plan.md 这些产出物，这种模式连产出物都不形式化，直接在脑子里跑通。两者本质上是同一种姿态在不同重量级下的展开：人主导思考，AI 主导执行，任务粒度始终保持小，人始终在 review 循环里
 
-### 如何选择
+### [如何选择](./LLM应用/Coding-Agents.md#speckit-与-openspec)
 
 ```mermaid
 flowchart TD
