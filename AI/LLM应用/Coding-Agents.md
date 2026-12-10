@@ -466,9 +466,21 @@ Kiro 的 spec 流程被设计为三个步骤：需求 (Requirements) → 设计 
 
 - [Breakthrough Method for Agile Ai Driven Development](https://github.com/bmad-code-org/BMAD-METHOD)
 
-### [Superpowers](https://github.com/obra/superpowers)
+### [Superpowers](./Skill.md#superpowers)
 
-严格的自动化  SDD 工作流，Superpowers 目标是提供一个高度自动化、零配置的 SDD 开发工作流。它可以在启动 AI  Coding 时自动介入，无需手动运行诸如 init 的命令，并引导用户从澄清需求开始，到制定实现计划，最后通过子 Agent 来执行每个任务并测试
+已经有 Spec-Kit、OpenSpec 了，为什么还要 Superpowers
+
+![](../image/superpowers-speckit-openspec.png)
+
+Spec-Kit 和 OpenSpec 是"做 SDD 的工具"，聚焦 spec 到 plan 到 tasks 的工作流。Superpowers 是"管 agent 纪律的框架"，它把 SDD 当成内部的一个 Skill，外面还套着 TDD、review、debugging 等一圈别的 Skill。
+
+换个说法：如果把工具按覆盖范围排，OpenSpec 管 SDD 的增量改造，Spec-Kit 管 SDD 的完整闭环，Superpowers 管的是整个工程纪律，SDD 只是它的一部分。Superpowers 包含 SDD，但远不止 SDD
+
+如何使用：
+- 用 Spec-Kit：你做新项目 0 到 1，需求清晰，想要清晰的四阶段闭环。训练营的 OryxOS、When 都用它。
+- 用 OpenSpec：你做项目改造，在已有项目上加功能，改动涉及多个文件多个模块，需要 delta 管理，又不想要 Spec-Kit 那么重的四阶段。训练营的 DifyPro 用它。
+- 用 Superpowers：你想要全面的工程纪律，不只是 SDD，想让 agent 自动走 brainstorm、TDD、review、subagent 协作的完整流程，愿意接受慢一点换"产出质量高、不用反复修"，并且想跨多个 agent 用同一套工作流。
+
 
 ### GSD（Get Shit Done）
 
