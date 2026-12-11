@@ -2505,6 +2505,19 @@ A2A 与 MCP 各有专长，再加上 LLM，它们共同构成了一个完整的�
 - MCP：负责模型与工具 / 资源的连接，是 Agent 的“手”，让 Agent 能够获取信息和执行操作。
 - A2A：负责 Agent 之间的通信，是 Agent 的“嘴”，让 Agent 能够相互交流、协作完成任务。
 
+# Agent OS
+
+## 基础概念
+
+Agent OS 是运行和管理 AI Agent 的底座系统，一个合格的 Agent OS 必须具备五件事：
+- Agent 配置和生命周期管理。能注册、启动、监控、销毁多个 Agent，每个 Agent 有独立的 prompt、模型、工具、渠道、记忆。Agent 在底座上配置出来，不是写代码写出来的。
+- 统一对外渠道接入。IM（企业微信、飞书、钉钉、Slack、Telegram、Discord 等）、邮件、Web、HTTP API，所有 Agent 共用一套渠道层。
+- 统一对内系统接入。LLM Provider、工具（MCP 或插件）、企业 IT 系统、知识库，所有 Agent 共享一套接入层。
+- 统一记忆。跨 Session 的长期记忆、可复用的 Skill 模板、跨 Agent 的知识沉淀。
+- Tool 调用和沙箱执行。Agent 通过 LLM Function Calling 调用 Tool，Tool 在沙箱里执行，保证安全边界。
+
+Agent OS 解决的是"用户要同时跑 N 个 Agent 时，这些 Agent 共享的基础设施层应该长什么样"。
+
 
 # Agent Token成本
 
