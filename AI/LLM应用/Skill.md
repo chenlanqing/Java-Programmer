@@ -834,7 +834,8 @@ Skill 的脚本可能会读取外部数据（文件名、环境变量值、API �
 - [Codex Awsome SKILLS](https://github.com/ComposioHQ/awesome-codex-skills)
 - [PUA Skills](https://github.com/tanweai/pua)
 - [专注于使用 Manim 生成动画教学视频的完整流程与专业建议](https://github.com/lispking/video-skills/tree/main/manim-video-teacher)
-- [AI 写作去痕工具（中文版）](https://github.com/op7418/Humanizer-zh)、https://github.com/ForrestKnight/open-source-cs
+- [去除 “AI 味”](https://github.com/op7418/Humanizer-zh)、https://github.com/ForrestKnight/open-source-cs
+- [去掉中文“AI 味”](https://github.com/ditingdapeng/ThinkingLearning/blob/main/chinese-pos-expression-audit/SKILL.md)
 - [全网新闻聚合 Skill](https://github.com/cclank/news-aggregator-skill)
 - [关键字文章 Skill](https://github.com/davila7/claude-code-templates/tree/main/cli-tool/components/skills/business-marketing/content-creator)
 - [同事.skill](https://github.com/titanwings/colleague-skill)
