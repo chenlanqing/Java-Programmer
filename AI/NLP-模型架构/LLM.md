@@ -1337,7 +1337,7 @@ response = openai_embedding(text='要生成 embedding 的输入文本，字符�
 
 ## 入门学习
 
-- [带你系统性学习大语言模型](https://datawhalechina.github.io/diy-llm/)
+- [带你系统性学习大语言模型](https://github.com/datawhalechina/diy-llm)
 - [入门AI/LLM大模型的逐步指南](https://github.com/Hoper-J/AI-Guide-and-Demos-zh_CN)
 - [可视化讲解大模型](https://jalammar.github.io/)
 - [从零开始的大语言模型原理与实践教程](https://github.com/datawhalechina/happy-llm)

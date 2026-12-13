@@ -54,7 +54,9 @@ Plugin：本质扩展 Agent 的能力，让 Agent 可以使用外部工具、业
 
 # Agent 与 CLI
 
-https://mp.weixin.qq.com/s/46wmaOdXD8gWQzD0BXII1A
+- [CLI-Anything: 让所有软件都能被 Agent 驱动](https://github.com/HKUDS/CLI-Anything)
+- [为什么都做 CLI](https://mp.weixin.qq.com/s/46wmaOdXD8gWQzD0BXII1A) 
+
 
 # 定时工具
 

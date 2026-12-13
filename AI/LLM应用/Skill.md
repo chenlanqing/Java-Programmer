@@ -813,11 +813,15 @@ Skill 的脚本可能会读取外部数据（文件名、环境变量值、API �
 - https://github.com/spring-ai-community/spring-ai-agent-utils
 - https://github.com/ruvnet/ruflo/wiki/CLAUDE-MD-Java
 
-## 前端 SKILL
+### 前端 SKILL
 
 - [DESIGN.md 是谷歌 Stitch 引入的一个新概念。一份纯文本设计系统文档，AI 代理阅读以生成一致的用户界面](https://github.com/VoltAgent/awesome-design-md)
 - [Huashu Design: HTML 原生的设计 skill · 高保真原型 / 幻灯片 / 动画 ](https://github.com/alchaincyf/huashu-design)
 - [Taste Skill: 为 Claude Code 提供个性化口味推荐的技能](https://github.com/leonxlnx/taste-skill)
+
+## 安全 SKILL
+
+- [漏洞处理 SKILL](https://github.com/elementalsouls/Claude-BugHunter)
 
 ## 设计 SKILL
 
