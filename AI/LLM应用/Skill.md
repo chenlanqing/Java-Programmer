@@ -574,6 +574,12 @@ grep -rn "old-http-client" . --include="*.go" | wc -l
 
 **不适合谁？** 团队工程纪律差、希望框架强制规范的——mattpocock 给你工具，但不强制你用。
 
+可以固化味这样一个“标准套路”：
+- grill-with-docs：结合 AI Coding 知识库多轮追问做详细设计
+- to-spec：输出 spec 文档，作为需求的"施工蓝图"和验收的唯一依据
+- to-tickets：拆成边界清晰的独立任务
+- implement：按任务维度进行编码，并完成代码 review
+
 ### [SuperPowers](https://github.com/obra/superpowers)
 
 Superpowers 是一个 agentic skills 框架，同时是一套软件开发方法论。它把"严肃软件工程师该做的事"打包成 Skills，强制嵌进 AI coding agent 的工作流
@@ -794,10 +800,12 @@ Skill 的脚本可能会读取外部数据（文件名、环境变量值、API �
 - [AI 编程必备 Skills 推荐：TDD、代码审查与网页自动化实战](https://javaguide.cn/ai-coding/programmer-essential-skills.html)
 - [CodeReviewSkills](https://github.com/MageByte-Zero/magebyte-power/blob/main/skills/cross-verified-feature-development/SKILL.md)
 - [源码级融合 OpenSpec 规划引擎 + Superpowers 执行纪律的 AI 编程工作流插件](https://github.com/MageByte-Zero/spec-superflow)
+- [DDD Skill](https://gitcode.com/fuzhengwei/xfg-ddd-skills.git)
+- [CodeMap 生成代码地图](https://github.com/fuzhengwei/xfg-coding-map-skills)
 
 ### Java SKILLS
 
-- [dr-jskill 的定位很直接：一套高度 opinionated 的 Skill](https://github.com/jdubois/dr-jskill)
+- [dr-jskill 的定位很直接：一套`高度 opinionated 的 Skill](https://github.com/jdubois/dr-jskill)
 - [专门针对 Spring Framework 7.x / Spring Boot 4.x 的现代写法，给 AI 设定一套严格的代码规范](https://github.com/AyrtonAldayr/agent-skill-java-spring-framework)
 - [Spring Boot skills for AI coding agents](https://github.com/sivaprasadreddy/sivalabs-agent-skills)
 - [专门针对 Spring Boot API 安全集成](https://github.com/auth0/agent-skills)
@@ -858,6 +866,7 @@ Skill 的脚本可能会读取外部数据（文件名、环境变量值、API �
 - [将任意 URL 转为干净的 Markdown，支持需要登录的页面](https://github.com/joeseesun/markdown-proxy)
 - [NanoBanana PPT Skills 基于 AI 自动生成高质量 PPT 图片和视频的强大工具](https://github.com/op7418/NanoBanana-PPT-Skills)
 - [自媒体内容创作全家桶](https://github.com/JimLiu/baoyu-skills)
+- [HTML PPT 生成技能](https://gitcode.com/fuzhengwei/xfg-skills-html2ppt)
 
 ## SKILL合集
 
