@@ -546,9 +546,6 @@ Agent也有这个问题。如果它的初始判断是错的，它会倾向于选
 
 # Agent 运行机制
 
-- [17 Agent 架构实现](https://github.com/FareedKhan-dev/all-agentic-architectures)
-- [从0 实现 17 种 Agent 架构](https://mp.weixin.qq.com/s/5f0I2apY4oFsHrttANBOJg)
-
 ## Agent 核心概念
 
 - Agent Loop（智能体执行循环）：LLM 驱动的感知→推理→规划→执行→观察→评估的6步循环。决定 Agent 做什么——如何决策、迭代和自我纠正。
@@ -3101,21 +3098,6 @@ Agent 的自主性带来了三个传统软件没有的问题：
 * 一致性（Consistency / Pass^k）：同一任务重复运行 $k$ 次，全部成功的概率（企业级生产落地非常看重稳定性，即 `Pass^k` 而非 `Pass@k`）。
 * 越权/危险操作率（Unauthorized Action Rate）：在无权限或明确禁止的情况下，尝试执行高危动作的比例。
 * 人工接管率（Human Takeover / Escalation Rate）：生产环境中 Agent 无法解决而转交人工处理的比率。
-
-
-# Agent 落地架构
-
-```
-┌─────────────────────────────────────┐
-│  Python Layer                        │  ← Agent 逻辑、Prompt 工程、
-│  (LangGraph / PydanticAI / CrewAI)  │    实验迭代、RAG Pipeline
-└──────────────┬──────────────────────┘
-               │ MCP / A2A / REST
-┌──────────────▼──────────────────────┐
-│  Java Layer                          │  ← 业务系统集成、数据库事务、
-│  (Spring AI / LangChain4j)          │    安全鉴权、高并发 Tool 执行
-└─────────────────────────────────────┘
-```
 
 # Agent 模型选择
 

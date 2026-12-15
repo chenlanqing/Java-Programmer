@@ -1,3 +1,9 @@
+# Agent 架构
+
+- [17 Agent 架构实现](https://github.com/FareedKhan-dev/all-agentic-architectures)
+- [从0 实现 17 种 Agent 架构](https://mp.weixin.qq.com/s/5f0I2apY4oFsHrttANBOJg)
+
+
 # Loop
 
 # 提示词
