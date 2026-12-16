@@ -577,6 +577,8 @@ Agent工作的四大核心环节
 
 ## Agent Loop
 
+- [Pi Agent Loop 的实现](https://github.com/earendil-works/pi/blob/main/packages/agent/src/agent-loop.ts)
+
 Agent Loop 的设计难点不在循环本身，而在于如何高效管理随迭代不断增长的上下文。上下文过长会导致关键信息被稀释、推理质量下降，这也正是 Context Engineering 要解决的核心问题
 
 ### 标准步骤
@@ -2290,6 +2292,7 @@ Function Calling 是单次工具调用的基础。但当 Agent 需要组合多�
 
 # Multi-Agent
 
+- [AgentTeams 是一个开源的协作式多智能体运行平台](https://github.com/agentscope-ai/AgentTeams)
 - [从零设计生产级 Multi-Agent Harness：架构、评估、记忆、成本与 MCP 工具接入全拆解](https://mp.weixin.qq.com/s/JPhcyDc4JwRmnMQ-76A-FQ)
 - [如何基于Multi-Agent架构打造AI前端工程师](https://mp.weixin.qq.com/s/Huf3rfXM0hDqRe87VXiftg)
 
