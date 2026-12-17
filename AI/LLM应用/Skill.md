@@ -833,6 +833,7 @@ Skill 的脚本可能会读取外部数据（文件名、环境变量值、API �
 
 ## 设计 SKILL
 
+- [技术文章配图 SKILLS](https://github.com/Snailclimb/xg-tech-diagrams)
 - [Open Design-ClaudeDesign 替代品](https://github.com/nexu-io/open-design)
 - [Garden Skills](https://github.com/ConardLi/garden-skills)
 - [Web Design Engineer Skill](https://github.com/ConardLi/web-design-skill)

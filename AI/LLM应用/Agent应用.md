@@ -1,3 +1,48 @@
+# Agent 应用开发难点
+
+## 1. 状态持久化、长程执行与复杂编排
+
+简单的 while 循环只适合跑 3~5 步的短任务。一旦 Agent 需要执行几十分钟，或者中间需要等用户审批，就必须引入后端级的架构思维：
+1. 持久化执行（Durable Execution）与断点恢复
+- 痛点：Agent 跑了 15 步，第 16 步调外部 Tool 超时挂了，或者需要人类审批（Human-in-the-loop）等 2 小时，内存里的上下文不能丢。
+2. 控制流与多智能体（Multi-Agent）边界
+- 不要迷信“全自主 Multi-Agent 自由讨论”，生产中 80% 都需要确定性工作流（Workflow）与自主 Agent 的混合体。
+- 研究 Sub-agent（子智能体隔离）、Handoff（状态移交） 以及如何防止多 Agent 陷入死循环（Deadlock / Infinite Loop）和 Token 爆炸。
+
+## 2. Context Engineering（上下文工程）与记忆架构
+
+Prompt Engineering 正在演进为 Context Engineering。模型能不能干好活，取决于你在每一步塞进 Context Window 里的信息质量
+1. 上下文腐烂（Context Rot）与压缩策略
+- 当 Agent 执行 20 轮 ToolCall 后，历史记录里充满了冗长的 JSON 返回值（比如查数据库返回了 500 行）。模型注意力会被稀释，准确率暴跌；
+- 学习实现 Context Compaction（上下文压缩/摘要）、Tool Output 截断与按需加载（类似文件系统指针，只把摘要和文件路径放进 Context，需要时再读）、Sliding Window（滑动窗口）
+
+2. 分层记忆系统（Memory Architecture）
+- 区分 Working Memory（当前任务状态/Scratchpad）、Episodic Memory（历史交互经验，类似用户偏好） 和 Semantic Memory（知识库/RAG）
+
+## 3. 生产级工程化护城河
+
+1. Tool Call 的幂等性、事务与回滚
+- LLM 经常会在不确定时重复调用同一个 Tool，或者参数幻觉。
+- 如何设计 Tool 接口的幂等性校验？如果 Agent 连续执行了 A（扣款）和 B（发货），B 失败了怎么补偿（Saga 模式 / 预检查 Dry-run 模式）？
+
+2. 沙箱隔离与安全护栏（Sandboxing & Guardrails）
+- 如果你的 Agent 支持 Code Interpreter（生成并执行 Python/SQL/Shell）或操作浏览器，绝对不能直接在宿主机跑。
+- 了解基于 Docker / Firecracker / E2B 的轻量级沙箱隔离方案；以及输入输出的敏感词/Prompt 注入拦截（Input/Output Guardrails）
+
+3. 可观测性（Observability）
+- 把 Gateway 与 OpenTelemetry / Langfuse / Arize Phoenix 打通。
+- 不仅要看 HTTP 状态码，还要能追踪每一轮推理的 Trace 树：耗时分布（TTFT 首字延迟 vs 生成耗时）、每步 Token 消耗、Tool 执行失败率。
+
+4. 评估体系（Evals）：改了一行 System Prompt 或换了个新模型，怎么知道整体能力是变强了还是退化了（Regression）？
+
+## 4. 性能、延迟与成本架构
+
+1. Model Routing（模型路由）：意图识别/简单格式转换走小模型或本地模型（如 Qwen-7B / Haiku / Flash），复杂规划和代码生成才路由给旗舰模型（Claude Sonnet / GPT-4o / DeepSeek-R1）
+
+2. Prompt Caching（提示词缓存）与 Semantic Cache（语义缓存）：大量系统提示词、Tool 定义和长文档在多轮对话中是重复的，利用好大模型厂商的 Prompt Caching 机制可以直接降低 50%~90% 的成本和首字延迟
+
+3. 异步并发与流式交互
+
 # Agent 架构
 
 - [17 Agent 架构实现](https://github.com/FareedKhan-dev/all-agentic-architectures)
