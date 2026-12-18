@@ -153,6 +153,24 @@ git remote set-url origin https://mirrors.cloud.tencent.com/homebrew/homebrew-co
 brew update
 ```
 
+更多命令：
+```bash
+# 1. 更新 Homebrew 元数据
+brew update
+# 2. 查看有哪些软件可以更新
+brew outdated --verbose
+# 3. 更新全部软件
+brew upgrade
+# 4. 清理旧版本
+brew cleanup
+# 更新所有 Formula
+brew upgrade --formula
+# 更新所有 Cask
+brew upgrade --cask
+# 更新全部
+brew upgrade
+```
+
 ### 5.2、arm 架构与 x86 架构
 
 #### 5.2.1、修改安装
