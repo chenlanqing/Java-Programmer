@@ -2512,11 +2512,13 @@ CPU 缓存可以分为一级缓存，二级缓存，部分高端 CPU 还具有�
 
 ### 15.2、缓存行
 
-[缓存行](../Java虚拟机/JMM-Java内存模型.md#22缓存行cacheLine)
+CPU 不会每次只从内存读取一个变量，而是以缓存行为单位加载数据
+
+[缓存行](../Java虚拟机/JMM-Java内存模型.md#22缓存行-cacheLine)
 
 ### 15.3、什么是伪共享
 
-伪共享问题指的是多个线程在同时访问不同的变量，但这些变量共享同一个缓存行（存在于同一个缓存行之中），导致读写操作之间的干扰导致频繁的缓存未命中，从而降低程序的性能
+多个线程操作不同的变量，但这些变量恰好位于同一个 CPU Cache Line 中，导致 CPU 缓存一致性协议频繁失效，从而降低程序性能
 
 ### 15.4、为什么会发生伪共享
 
@@ -2535,7 +2537,7 @@ CPU 缓存可以分为一级缓存，二级缓存，部分高端 CPU 还具有�
 	```
 	在 Java7 之后，一个 JVM 的优化给字节填充造成了一些影响，上面的代码片段 `public long p1, p2, p3, p4, p5, p6;` 会被认为是无效代码被优化掉，有回归到了伪共享的窘境之中，可以使用继承的方式来填充；
 
-- Contended注解方式：在JDK1.8中，新增了一种注解`@sun.misc.Contended`，来使各个变量在Cache line中分隔开。注意，jvm需要添加参数`-XX:-RestrictContended`才能开启此功能，填充的默认宽度是128，要自定义宽度可以设置 `-XX:ContendedPaddingWidth`参数
+- Contended注解方式：在类或字段上标注 `@sun.misc.Contended`（JDK 8 需加 JVM 参数 `-XX:-RestrictContended`；JDK 9+ 在 `jdk.internal.vm.annotation.Contended`）。JDK 内部的 `ConcurrentHashMap` 的 `CounterCell` 以及 `LongAdder` 都使用了该注解，来使各个变量在Cache line中分隔开。填充的默认宽度是128，要自定义宽度可以设置 `-XX:ContendedPaddingWidth`参数
 	```java
 	@Retention(RetentionPolicy.RUNTIME)
 	@Target({ElementType.FIELD, ElementType.TYPE})

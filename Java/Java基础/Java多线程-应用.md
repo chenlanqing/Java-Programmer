@@ -844,6 +844,20 @@ Disruptor的RingBuffer，做到完全无锁是因为单线程写；注入Redis�
 
 ### 6.8、支持批量消费
 
+## 7、相关面试题
+
+### JDK 原生线程池 `ThreadPoolExecutor` 有什么性能瓶颈？为什么常采用 `Disruptor`？
+
+* **`ThreadPoolExecutor` 的瓶颈**：
+  1. 内部任务队列（如 `LinkedBlockingQueue`、`ArrayBlockingQueue`）在入队和出队时依赖锁（`ReentrantLock`）和条件变量（`Condition`），高并发下存在严重的线程上下文切换和锁竞争。
+  2. `LinkedBlockingQueue` 每次入队会创建 `Node` 对象，高频交易下会产生大量年轻代垃圾，触发频繁 GC（STW）。
+* **`Disruptor` 的核心优势**：
+  1. **无锁化（Lock-Free）**：基于环形数组（`RingBuffer`）和序列号（`Sequence`），通过 CAS 操作更新游标，消除锁竞争。
+  2. **消除伪共享（False Sharing）**：通过缓存行填充（Padding）保证不同线程操作的变量不在同一个 CPU Cache Line（通常 64 字节）内。
+  3. **内存预分配**：启动时预先分配好固定大小的 `Event` 对象，运行时复用对象属性，极大降低 GC 压力。
+  4. **CPU 缓存友好**：底层是连续的数组结构，充分利用 CPU 空间局部性原理进行预加载。
+
+
 # 四、高性能内存队列
 
 - [Chronicle-Queue：高性能、低延迟的日志和消息队列库](https://github.com/OpenHFT/Chronicle-Queue)
