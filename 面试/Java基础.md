@@ -2291,6 +2291,32 @@ Sun Apr 11 20:53:48 CST 2021Thread[Thread-1,5,main]==
 
 什么是jvm的 stop the world  影响jvm stw的因素有哪些，遇到过哪些线上出现stw的问题，怎么排查和解决的
 
+## STW过长如何排查？
+
+**第一层：判断 STW 的来源。**
+
+开启详细 GC 日志（JDK 8: `-XX:+PrintGCDetails -XX:+PrintGCDateStamps`；JDK 11+: `-Xlog:gc*:file=...`）
+
+重点关注日志中的 `real`、`user`、`sys` 时间：若 `sys` 时间长，可能是内存交换（Swap）或宿主机磁盘 I/O 阻塞（写 GC 日志本身也会阻塞 STW！）；若 `real` 远大于 `user+sys`，说明 CPU 资源被宿主机其他进程抢占
+
+**第二层：区分 Safepoint 同步时间和实际执行时间。**
+
+通过 Safepoint 日志分析：
+- 如果 Reaching safepoint 耗时长，说明线程进入安全点存在延迟，需要检查长时间运行的 Java 代码、JNI、Native 方法以及 CPU 调度。
+- 如果 At safepoint 耗时长，说明 JVM 内部操作耗时较长，需要进一步分析 GC 阶段，或者其他 VM Operation。
+
+**第三层：针对性优化。**
+
+如果是 G1：
+- Scan RS 耗时长，分析跨 Region 引用和 RSet 开销。
+- Object Copy 耗时长，分析存活对象比例。
+- Reference Processing 耗时长，分析引用对象数量。
+- Full GC 耗时长，分析老年代占用和内存回收失败原因。
+
+如果是 ZGC，则重点分析 Pause 阶段、并发回收能力和 Allocation Stall。
+
+最后通过压力测试，对比优化前后的 GC Pause P99、最大停顿时间、吞吐量和业务响应时间。
+
 ## 如何提高throughput（吞吐量）
 
 GC的吞吐量：程序工作时间占比，`-XX:GCTimeRatio=99`，意味着吞吐量占比99%
@@ -2470,6 +2496,24 @@ OOM 排查流程：
 ## 调优建议
 
 - 调优参数务必加上`-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=`，发生OOM让JVM自动dump出内存，方便后续分析问题解决问题
+
+### 调优一般流程
+
+```mermaid
+flowchart TD
+ A["明确业务性能目标"] --> B["收集 JVM 基础信息"]
+ B --> C["分析业务对象分配特征"]
+ C --> D["选择 GC 收集器"]
+ D --> E["开启 GC 日志及监控"]
+ E --> F["执行压力测试"]
+ F --> G["分析 GC 指标"]
+ G --> H{"是否达到性能目标"}
+ H -->|是| I["灰度发布"]
+ H -->|否| J["定位 GC 瓶颈"]
+ J --> K["调整堆内存 / GC 参数 / 代码"]
+ K --> F
+ I --> L["生产持续监控"]
+```
 
 ### GC 如何调优？
 
