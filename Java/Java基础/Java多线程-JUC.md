@@ -141,6 +141,36 @@ public class AtomicStampedReference<V> {
 
 <img src="image/Java-锁机制.png" style="zoom:80%;" />
 
+Java 的锁体系结构：
+```mermaid
+flowchart TD
+    A["Java 并发锁与同步机制"] --> B["JVM 内置锁"]
+    A --> C["JUC 并发工具 (java.util.concurrent)"]
+
+    %% JVM 内置锁部分
+    B --> D["synchronized"]
+    D --> E["锁升级路径"]
+    E --> E1["无锁"] --> E2["偏向锁 </br>(JDK15+默认禁用、18移除)"] --> E3["轻量级锁 (CAS/自旋)"] --> E4["重量级锁 (基于 Monitor)"]
+    D --> F["其他编译/运行期优化"]
+    F --> F1["锁消除 / 锁粗化 / 自适应自旋"]
+
+    %% JUC 部分
+    C --> G["JUC 显式锁"]
+    C --> H["JUC 同步器 (非锁)"]
+
+    G --> G1["ReentrantLock (基于 AQS)"]
+    G --> G2["ReentrantReadWriteLock (基于 AQS)"]
+    G --> G3["StampedLock (不基于 AQS)"]
+
+    G1 --> O["公平锁 / 非公平锁"]
+    G2 --> O
+    G2 --> P["读共享 / 写独占"]
+    G3 --> Q["悲观读 / 乐观读 / 写锁"]
+
+    H --> H1["Semaphore (基于 AQS)"]
+    H --> H2["CountDownLatch (基于 AQS)"]
+```
+
 ### 2.1、乐观锁与悲观锁
 
 乐观锁与悲观锁是一种广义上的概念，体现了看待线程同步的不同角度。在Java和数据库中都有此概念对应的实际应用。

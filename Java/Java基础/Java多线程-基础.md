@@ -2672,7 +2672,7 @@ Java 的线程调度是不分时的，同时启动多个线程后，不能保证
 
 # 三、JUC
 
-[Java-JUC](Java-JUC.md)
+[Java-JUC](./Java多线程-JUC.md)
 
 # 四、线程池
 
